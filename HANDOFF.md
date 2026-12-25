@@ -5,7 +5,14 @@
 
 ---
 
-## Current version: v2.19.9
+## Current version: v2.20.0
+
+### 2026-12-25 | Current sprint filters
+
+The ticket list filters the selected scope locally. Search and status stay in the panel and clear on sprint change. The progress header labels squad totals separately. The personal view waits for an account ID.
+
+The pre-flight suite and offline demo checks covered search, matching points, reset and Me/Squad transitions. No live Jira or Sentry requests were needed.
+
 
 ## Last session: Ahmed + Claude — 2026-06-17
 

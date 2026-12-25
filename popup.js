@@ -25,7 +25,7 @@ import { buildSupportBoardChart } from './src/render/support-board-svg.js';
 import { buildMultiTrendCardHTML } from './src/render/sentry-trend-svg.js';
 import { buildEstimateVsActualCard } from './src/render/estimate-actual-svg.js';
 import { buildPersonalBarsSVG } from './src/render/personal-bars-svg.js';
-import { ticketCounts } from './src/ticket-stats.js';
+import { ticketCounts, sprintScope, filterTickets } from './src/ticket-stats.js';
 import { planRender, renderReason, RENDER_DEBOUNCE_MS } from './src/render-scheduler.js';
 
 /**
@@ -460,7 +460,36 @@ function trackAction(action) {
   } catch { /* ignore */ }
 }
 
+function renderSprintTickets() {
+  const personal = state.settings?.role === 'engineer' && state.viewScope === 'me';
+  const stories = sprintScope(state.currentSprint?.stories || [], personal, state.currentUser?.accountId);
+  const search = document.getElementById('ticket-search');
+  const filter = document.getElementById('ticket-filter');
+  const ticketList = document.getElementById('sprint-story-list');
+  const matches = filterTickets(stories, search.value, filter.value, localDateKey(new Date()));
+  const points = matches.reduce((total, ticket) => total + (Number(ticket.points) || 0), 0);
+  document.getElementById('ticket-result-count').textContent = matches.length
+    ? `${matches.length} of ${stories.length} tickets · ${points} pt`
+    : 'No matching tickets';
+  document.getElementById('ticket-reset').hidden = !search.value && filter.value === 'all';
+  const jiraBase = state.settings?.jira?.baseUrl || '';
+  ticketList.innerHTML = matches.map(ticket => renderTicketRow(ticket, jiraBase)).join('');
+  wireTicketClicks(ticketList);
+}
+
+function clearTicketFilters() {
+  const search = document.getElementById('ticket-search');
+  search.value = '';
+  document.getElementById('ticket-filter').value = 'all';
+  renderSprintTickets();
+  search.focus();
+}
+
 function setupEventHandlers() {
+  document.getElementById('ticket-search').addEventListener('input', renderSprintTickets);
+  document.getElementById('ticket-filter').addEventListener('change', renderSprintTickets);
+  document.getElementById('ticket-reset').addEventListener('click', clearTicketFilters);
+
   // Gantt: click any [data-jira-key] row to open the ticket in Jira
   document.getElementById('insights-content')?.addEventListener('click', e => {
     const el = e.target.closest('[data-jira-key]');
@@ -2286,7 +2315,14 @@ function renderTodayScreen() {
   
   // Sprint at a glance — collapsible (collapsed by default)
   const glanceSubtitle = document.getElementById('sprint-glance-subtitle');
-  const glanceBody = document.getElementById('sprint-glance');
+  const ticketControls = document.getElementById('ticket-controls');
+  const ticketList = document.getElementById('sprint-story-list');
+  const countEl = document.getElementById('sprint-glance-ticket-counts');
+  const existingFilterRow = document.getElementById('sprint-filter-row');
+  if (existingFilterRow) existingFilterRow.remove();
+  ticketList.replaceChildren();
+  ticketControls.hidden = true;
+  if (countEl) countEl.replaceChildren();
   const collapsedSummary = document.getElementById('sprint-glance-collapsed-summary');
   const sprintBody = document.getElementById('sprint-glance-body');
   const sprintChevron = document.getElementById('sprint-chevron');
@@ -2302,11 +2338,8 @@ function renderTodayScreen() {
     // In engineer "me" mode show only the current user's stories;
     // EM mode and engineer squad mode show the full list.
     const isEngineer   = state.settings?.role === 'engineer';
-    // Guard: only apply me-filter when currentUser.accountId is loaded, else show all
-    const isEngineerMe = isEngineer && state.viewScope === 'me' && !!state.currentUser?.accountId;
-    const displayStories = isEngineerMe
-      ? stories.filter(s => s.assigneeAccountId === state.currentUser.accountId)
-      : stories;
+    const isEngineerMe = isEngineer && state.viewScope === 'me';
+    const displayStories = sprintScope(stories, isEngineerMe, state.currentUser?.accountId);
 
     // Section title + count (clean — no inline toggle; filter row goes in section body)
     if (sprintTitleEl) sprintTitleEl.textContent = `Current Sprint (${sp.name})`;
@@ -2318,8 +2351,7 @@ function renderTodayScreen() {
     const prediction = metrics.sprintBurndownPrediction(sp);
     const onTrack = prediction.onTrack;
     
-    // Headline shows just sprint name + points + day; risk goes into the mini bar pills
-    let topLine = `${sp.name} · ${sp.completedPoints}/${sp.committedPoints || sp.totalPoints}pt · Day ${sp.daysElapsed}/${sp.totalDays}`;
+    const topLine = `Squad · ${sp.completedPoints}/${sp.committedPoints || sp.totalPoints} pt · Day ${sp.daysElapsed}/${sp.totalDays}`;
     
     let riskText = '';
     if (prediction.risk === 'early') {
@@ -2327,15 +2359,13 @@ function renderTodayScreen() {
     } else if (prediction.risk === 'no-data') {
       // skip
     } else if (!onTrack) {
-      riskText = `At risk · need ${Number(prediction.expectedDailyVelocity).toFixed(1)}pt/d`;
+      riskText = `Squad at risk · need ${Number(prediction.expectedDailyVelocity).toFixed(1)}pt/d`;
     }
     
     if (collapsedSummary) collapsedSummary.textContent = topLine;
     if (glanceSubtitle) glanceSubtitle.textContent = '';
     
     // Mini progress bar in collapsed header (always visible)
-    const countEl = document.getElementById('sprint-glance-ticket-counts');
-    const isSupport = (sp.boardLabel||sp.boardName||state.settings?.squad?.key||'').toLowerCase().includes('support');
     if (countEl && displayStories.length > 0) {
       countEl.innerHTML = buildMiniProgressBar(displayStories, {
         showUnassigned: false,
@@ -2343,23 +2373,24 @@ function renderTodayScreen() {
       });
     }
 
-    // Story list in body
-    if (displayStories.length > 0 && glanceBody) {
-      const existingList = document.getElementById('sprint-story-list');
-      if (existingList) existingList.remove();
-
-      const jiraBase = state.settings?.jira?.baseUrl || '';
-      const listEl = document.createElement('div');
-      listEl.id = 'sprint-story-list';
-      listEl.innerHTML = displayStories.map(s => renderTicketRow(s, jiraBase)).join('');
-      glanceBody.appendChild(listEl);
-      wireTicketClicks(listEl);
+    if (displayStories.length) {
+      const search = document.getElementById('ticket-search');
+      const filter = document.getElementById('ticket-filter');
+      const sprintId = String(sp.id ?? sp.name);
+      if (ticketControls.dataset.sprint !== sprintId) {
+        ticketControls.dataset.sprint = sprintId;
+        search.value = '';
+        filter.value = 'all';
+      }
+      ticketControls.hidden = false;
+      renderSprintTickets();
+    } else {
+      ticketList.textContent = isEngineerMe && !state.currentUser?.accountId
+        ? 'Waiting for your Jira profile. Choose Squad to see team tickets.'
+        : isEngineerMe ? 'No tickets assigned to you in this sprint.' : 'No tickets in this sprint.';
     }
 
-    // Full-width filter row above the story list (engineer mode only)
     const sprintBody = document.getElementById('sprint-section-body');
-    const existingFilterRow = document.getElementById('sprint-filter-row');
-    if (existingFilterRow) existingFilterRow.remove();
     if (isEngineer && sprintBody) {
       const fmtDate = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       const dateRange = (sp.startDate && sp.endDate)
@@ -2684,14 +2715,16 @@ function formatDate(dateString) {
   return date.toLocaleDateString();
 }
 
-/**
- * Utility: format due date — returns HTML string with colour coding
- * Red = overdue, Amber = due within 2 days, normal = upcoming
- */
+function localDateKey(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
 function formatDueDate(dateStr, statusCategory) {
   if (!dateStr) return '';
-  const due  = new Date(dateStr);
-  const days = Math.ceil((due - new Date()) / (1000 * 60 * 60 * 24));
+  const due = new Date(`${dateStr}T00:00:00`);
+  const days = (Date.parse(dateStr) - Date.parse(localDateKey(new Date()))) / 86400000;
   const label = due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   // Suppress overdue warnings for completed tickets — they're done, no alert needed
   if (statusCategory === 'done') return `<span style="color:var(--text-muted);">📅 ${label}</span>`;
@@ -3171,7 +3204,15 @@ function ticketSummaryHTML(stories, isSupport) {
 /** Wire click events on ticket rows inside a container element */
 function wireTicketClicks(container) {
   container.querySelectorAll('.ticket-row[data-url]').forEach(row => {
-    row.addEventListener('click', () => { trackAction('ticket_clicked'); window.open(row.dataset.url, '_blank'); });
+    row.tabIndex = 0;
+    row.setAttribute('role', 'link');
+    row.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.repeat) row.click();
+    });
+    row.addEventListener('click', () => {
+      trackAction('ticket_clicked');
+      window.open(row.dataset.url, '_blank', 'noopener,noreferrer');
+    });
   });
 }
 

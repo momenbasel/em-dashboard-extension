@@ -178,6 +178,21 @@
             <div id="sprint-glance-body" style="display:none;margin-top:6px;">
               <div id="sprint-glance">
                 <div class="card-subtitle" id="sprint-glance-subtitle"></div>
+                <div id="ticket-controls" hidden>
+                  <input id="ticket-search" type="search" aria-label="Search current sprint tickets" placeholder="Key, title, person or label"/>
+                  <select id="ticket-filter" aria-label="Filter current sprint tickets">
+                    <option value="all">All tickets</option>
+                    <option value="open">Open work</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="unassigned">Unassigned</option>
+                    <option value="done">Done</option>
+                  </select>
+                  <div class="ticket-result-bar">
+                    <span id="ticket-result-count" role="status"></span>
+                    <button id="ticket-reset" type="button" hidden>Clear filters</button>
+                  </div>
+                </div>
+                <div id="sprint-story-list"></div>
               </div>
             </div>
           </div>

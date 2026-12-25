@@ -2,7 +2,7 @@
  * tests/ticket-stats.test.js — src/ticket-stats.js
  * Run: node tests/ticket-stats.test.js
  */
-import { ticketCounts } from '../src/ticket-stats.js';
+import { ticketCounts, filterTickets, sprintScope } from '../src/ticket-stats.js';
 
 let pass = 0, fail = 0;
 function test(name, fn) {
@@ -39,6 +39,31 @@ test('counts BreachedSLA + blocked-external labels', () => {
 test('handles missing labels array safely', () => {
   const r = ticketCounts([{ status: 'Open' }]);
   assert(r.breached === 0 && r.blocked === 0, 'no labels → 0/0');
+});
+
+const open = { key: 'TEST-1', summary: 'Improve dashboard', labels: ['web'], status: 'In progress',
+  assignee: 'Noor', assigneeAccountId: 'n', dueDate: '2026-04-04' };
+const done = { key: 'TEST-2', summary: 'Review dates', statusCategory: 'done', dueDate: '2026-04-03' };
+const pending = { key: 'TEST-3', summary: 'Add account view', status: 'Open', dueDate: '2026-04-05' };
+const stories = [open, done, pending];
+
+test('personal scope requires a resolved identity and matches only the account id', () => {
+  eq(sprintScope(stories, true, undefined), []);
+  eq(sprintScope(stories, true, 'n'), [open]);
+  eq(sprintScope(stories, false, undefined), stories);
+});
+test('search combines key, summary, name, status and label', () => {
+  eq(filterTickets(stories, ' NooR TEST-1 dashboard WEB  progress ', 'all'), [open]);
+  eq(filterTickets(stories, '  ', 'all'), stories);
+  eq(filterTickets(stories, 'Noor', 'done'), []);
+});
+test('overdue includes only unfinished tickets before the local date', () => {
+  eq(filterTickets([...stories, {}], '', 'overdue', '2026-04-05'), [open]);
+});
+test('open and unassigned filters exclude completed work', () => {
+  eq(filterTickets(stories, '', 'unassigned'), [pending]);
+  eq(filterTickets(stories, '', 'open'), [open, pending]);
+  eq(filterTickets(stories, '', 'done'), [done]);
 });
 
 console.log(`\n${pass} passed, ${fail} failed\n`);

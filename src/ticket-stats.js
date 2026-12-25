@@ -30,3 +30,22 @@ export function ticketCounts(stories) {
 
   return { byStatus, breached, blocked, total: stories.length };
 }
+
+export function sprintScope(stories, personal, accountId) {
+  if (!personal) return stories;
+  return accountId ? stories.filter(story => story.assigneeAccountId === accountId) : [];
+}
+
+export function filterTickets(stories, query, filter, today) {
+  const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  return stories.filter(story => {
+    const done = story.statusCategory === 'done';
+    if (filter === 'done' && !done) return false;
+    if (filter !== 'all' && filter !== 'done' && done) return false;
+    if (filter === 'unassigned' && (story.assigneeAccountId || story.assignee)) return false;
+    if (filter === 'overdue' && (!story.dueDate || story.dueDate >= today)) return false;
+    if (!terms.length) return true;
+    const text = [story.key, story.summary, story.assignee, story.status, ...(story.labels || [])].join(' ').toLowerCase();
+    return terms.every(term => text.includes(term));
+  });
+}

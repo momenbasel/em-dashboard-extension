@@ -2,11 +2,13 @@
 
 Engineering Manager + Engineer cockpit for **Jira + Sentry**. Sprint health, reliability trends, time tracking, milestones, a sprint-timeline Gantt, and configurable alert rules — all in a Chrome MV3 side panel. A single extension serves both EMs and individual engineers via a dual-role architecture.
 
-**Current version: v2.19.9**
+**Current version: v2.20.0**
 
 ---
 
 ## Features
+
+In **Current Sprint**, search by key, summary, assignee, status or label. Combine search terms with Open work, Overdue, Unassigned or Done. Matching points stay within the selected Me or Squad scope. The sprint progress bar still reflects the whole scope.
 
 ### Dual-role mode (EM / Engineer)
 First launch prompts you to choose your role. Role is persisted and changeable in Settings at any time.

@@ -1,6 +1,6 @@
 # TASKS.md — Shared Task List
 
-> Last updated: 2026-06-17 (v2.18.0)
+> Last updated: 2026-12-25 (v2.20.0)
 
 ---
 
@@ -52,6 +52,7 @@ _Nothing currently in progress._
 
 | Version | What shipped |
 |---|---|
+| v2.20.0 | Current sprint search, status filters and matching point totals. Empty personal views clear stale rows. |
 | v2.19.9 | Fixed time-logged chart showing only cap (pace now uses same date source as rest of chart + clamped to sprint end); richer demo Gantt — 16 subtasks across 6 parents (was 7/3). |
 | v2.19.8 | Demo data realism: burndown now computed by the real computeBurndownSeries engine (ideal/estimate/actual diverge) instead of hand-rolled arrays; +5 Gantt subtasks. Ported from DevPulse without its data genericization. |
 | v2.19.7 | Ported mock-role-preview buttons (Mock as EM/Engineer, session-only) + My-Tasks role gating from DevPulse; skipped icon refresh (already present); Today Meetings card now collapsed by default. |

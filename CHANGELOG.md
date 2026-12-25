@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.20.0 (2026-12-25) - Current sprint ticket search
+
+- Search within Me or Squad by key, title, owner, status or label and see matching points.
+- Filter for open, overdue, unassigned or completed work. Overdue uses the local calendar date.
+- Clear stale tickets when the sprint or selected scope is empty. The personal view waits for a resolved Jira account.
+
 ## v2.19.9 (2026-06-22) - Time-logged pace line fix + richer Gantt subtasks
 
 - **Pace line:** the time-logged chart could show only the cap line and not the

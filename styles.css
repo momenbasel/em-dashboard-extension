@@ -932,6 +932,40 @@ body.privacy-on [data-privacy-mask]::after {
 .member-remove:hover { color: var(--status-off-track, #f87171); }
 
 /* ── Sprint section filter row ───────────────────────────────────────── */
+#current-sprint-total { white-space: nowrap; }
+.ticket-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+#ticket-controls:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, 35%);
+  gap: var(--space-2);
+  margin: var(--space-2) 0;
+}
+#ticket-controls input, #ticket-controls select {
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2);
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: var(--fs-body);
+}
+#ticket-controls input::placeholder { color: var(--text-muted); }
+#ticket-controls :focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.ticket-result-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
+}
+#ticket-reset { border: none; background: none; color: var(--primary); font: inherit; cursor: pointer; padding: 4px; }
+#ticket-reset:hover { text-decoration: underline; }
+
 .scope-filter-row {
   display: flex;
   align-items: center;
